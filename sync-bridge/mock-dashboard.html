@@ -1,0 +1,89 @@
+<!doctype html><meta charset=utf-8><title>RagingRiver · Application Settings (UAT)</title>
+<style>
+  :root{--bg:#0b0f16;--panel:#10161f;--line:#212b39;--ink:#eef2f7;--mut:#8493a6;
+    --green:#30d158;--amber:#ff9f0a;--accent:#4aa3ff;--head:#0d131c}
+  *{box-sizing:border-box;margin:0}
+  body{background:var(--bg);color:var(--ink);
+    font:14px/1.5 -apple-system,"SF Pro Text",system-ui,Inter,sans-serif;-webkit-font-smoothing:antialiased;padding:26px}
+  .chrome{max-width:960px;margin:0 auto}
+  .bar{display:flex;align-items:center;gap:12px;margin-bottom:6px}
+  .bar .app{font-weight:700;letter-spacing:-.01em}
+  .bar .crumb{color:var(--mut);font-size:13px}
+  .pill{margin-left:auto;font-size:12px;color:#cfe6ff;background:#122234;border:1px solid #1d3650;
+    padding:5px 11px;border-radius:999px;display:flex;align-items:center;gap:7px}
+  .pill .d{width:7px;height:7px;border-radius:50%;background:var(--accent)}
+  h1{font-size:20px;font-weight:700;letter-spacing:-.02em;margin:18px 0 4px}
+  .sub{color:var(--mut);margin-bottom:18px;font-size:13px}
+  .brandrow{display:flex;gap:10px;margin-bottom:16px}
+  .sel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:9px 14px;color:var(--ink);font-size:13px}
+  .sel .lab{color:var(--mut);margin-right:8px}
+  table{width:100%;border-collapse:separate;border-spacing:0;background:var(--panel);
+    border:1px solid var(--line);border-radius:14px;overflow:hidden}
+  th{background:var(--head);text-align:left;font-weight:600;color:#aab7c6;font-size:12px;
+    text-transform:uppercase;letter-spacing:.06em;padding:13px 16px;border-bottom:1px solid var(--line)}
+  td{padding:15px 16px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+  tr:last-child td{border-bottom:0}
+  .cc{font-weight:700}
+  .flag{margin-right:8px}
+  .max{font-weight:800;font-size:15px;transition:color .3s}
+  .max.flash{animation:pop .9s ease}
+  @keyframes pop{0%{color:var(--green)}30%{transform:scale(1.04)}100%{color:var(--ink)}}
+  .status{display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:600;
+    padding:5px 10px;border-radius:999px}
+  .ok{color:var(--green);background:rgba(48,209,88,.12)}
+  .drift{color:var(--amber);background:rgba(255,159,10,.14)}
+  .by{color:var(--mut);font-size:12px}
+  .mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px}
+  .foot{margin-top:14px;color:var(--mut);font-size:12px;display:flex;align-items:center;gap:8px}
+  .src{color:#cfe6ff}
+  tr.rowflash td{animation:rowhi 1.2s ease}
+  @keyframes rowhi{0%{background:rgba(255,159,10,.10)}100%{background:transparent}}
+</style>
+<div class="chrome">
+  <div class="bar">
+    <span class="app">RagingRiver</span><span class="crumb">Site administration › Application Settings</span>
+    <span class="pill"><span class="d"></span>Source of truth: Zensar Config Manager</span>
+  </div>
+  <h1>Application Settings</h1>
+  <div class="sub">UAT · BetWay · bet limits per country</div>
+  <div class="brandrow">
+    <div class="sel"><span class="lab">Brand *</span>BetWay</div>
+    <div class="sel"><span class="lab">Environment</span>UAT</div>
+  </div>
+  <table>
+    <thead><tr><th>Country</th><th>Currency</th><th>Min bet</th><th>Max bet</th><th>Edited by</th><th>Status</th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+  <div class="foot">Changes apply within ~1s · every write attributed · direct grid edits flagged as <span style="color:var(--amber)">drift</span> and reconciled.</div>
+</div>
+<script>
+  const META = {
+    ZA:{flag:'🇿🇦',name:'South Africa',cur:'ZAR',min:1},
+    NA:{flag:'🇳🇦',name:'Namibia',cur:'NAD',min:1},
+  };
+  const fmt = (n) => Number(n).toLocaleString('en-US');
+  const prev = {};
+  async function tick(){
+    let c; try{ c = await (await fetch('/config',{cache:'no-store'})).json(); }catch(e){ return; }
+    const rows = Object.keys(META).map(code=>{
+      const r = c[code]; if(!r) return '';
+      const v = r.maximumBetAmount, by = r.editedBy||'—';
+      const m = META[code];
+      const isAuto = by==='automated-config-sync';
+      const drift = by && !isAuto && by!=='seed';
+      const changed = prev[code]!==undefined && prev[code]!==v;
+      const status = drift
+        ? '<span class="status drift">⚠ Drift — reconciling…</span>'
+        : '<span class="status ok">✓ Synced</span>';
+      return `<tr class="${changed?'rowflash':''}">
+        <td class="cc"><span class="flag">${m.flag}</span>${code} · ${m.name}</td>
+        <td>${m.cur}</td><td>${fmt(m.min)}</td>
+        <td><span class="max ${changed?'flash':''}">${fmt(v)}</span></td>
+        <td class="by ${drift?'':'mono'}">${by}</td>
+        <td>${status}</td></tr>`;
+    }).join('');
+    document.getElementById('rows').innerHTML = rows;
+    Object.keys(META).forEach(code=>{ if(c[code]) prev[code]=c[code].maximumBetAmount; });
+  }
+  tick(); setInterval(tick,700);
+</script>

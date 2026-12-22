@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RagingRiver Remote Control</title>
+<style>
+:root {
+  --bg: #F2F5F3; --panel: #FFFFFF; --ink: #142019; --muted: #5C6B62; --line: #DCE3DE;
+  --brand: #007A1C; --brand-soft: #E1F2E5; --on: #1F8A4C; --off: #9AA5A0;
+  --block: #B42318; --block-soft: #FDECEA;
+  font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); }
+header { background: var(--panel); border-bottom: 1px solid var(--line); padding: 16px 24px; display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: baseline; }
+header h1 { margin: 0; font-size: 22px; }
+header a { color: var(--brand); font-weight: 600; }
+main { max-width: 980px; margin: 0 auto; padding: 20px 16px 48px; display: grid; gap: 16px; }
+.how { background: var(--brand-soft); border-radius: 12px; padding: 14px 18px; font-size: 15px; line-height: 1.5; }
+.how ol { margin: 6px 0 0; padding-left: 20px; }
+.flag { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px; display: grid; gap: 12px; }
+.top { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+.top h2 { margin: 0; font-size: 19px; }
+.top p { margin: 2px 0 0; color: var(--muted); font-size: 14px; }
+.top code { font-size: 12px; color: var(--muted); }
+.switch { border: 0; cursor: pointer; font: inherit; font-weight: 700; font-size: 16px; border-radius: 999px; padding: 10px 22px; min-width: 120px; color: #fff; background: var(--off); }
+.switch.on { background: var(--on); }
+.label { font-size: 13px; color: var(--muted); font-weight: 600; }
+.people { display: flex; flex-wrap: wrap; gap: 8px; }
+.person { cursor: pointer; font: inherit; font-size: 14px; border-radius: 8px; padding: 7px 12px; border: 1px solid var(--line); background: var(--bg); color: var(--muted); }
+.person.sees { background: var(--brand-soft); border-color: #A9D8B4; color: var(--on); font-weight: 600; }
+.person.blocked { background: var(--block-soft); border-color: #F3B8B2; color: var(--block); text-decoration: line-through; }
+.person:disabled, .switch:disabled, input:disabled { opacity: .5; cursor: wait; }
+.rollout { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 14px; }
+.rollout input { flex: 1; min-width: 180px; accent-color: var(--brand); }
+.rollout b { font-variant-numeric: tabular-nums; min-width: 48px; }
+.values { display: flex; flex-wrap: wrap; gap: 8px; font-size: 13px; }
+.values span { border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; background: var(--bg); }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: var(--muted); }
+.error { background: var(--block-soft); color: var(--block); border-radius: 10px; padding: 10px 14px; font-weight: 600; display: none; }
+</style>
+</head>
+<body>
+<header>
+  <h1>RagingRiver remote control</h1>
+  <a href="/" target="rr-sites">Open the 12 country sites →</a>
+</header>
+<main>
+  <div class="how">
+    <b>How it works:</b> each box is one feature of the BetWay sites.
+    <ol>
+      <li><b>Big button</b>: switch the feature ON or OFF in every country.</li>
+      <li><b>Country buttons</b>: click a <b>grey</b> country to <b>give</b> it the feature; click a <b>green</b> one to <b>take it away</b>.</li>
+      <li><b>Slider</b> (gradual rollouts): change what share of punters get the feature.</li>
+    </ol>
+    Changes reach the sites in about 2 seconds, with no code change and no deployment.
+  </div>
+  <div class="legend">
+    <span><b style="color:var(--on)">✓ ZA</b> has it</span>
+    <span><b style="color:var(--on)">＋ ZA</b> has it because you gave it</span>
+    <span><b style="color:var(--block)"><s>✕ ZA</s></b> you took it away</span>
+    <span><b>ZA</b> (grey) doesn’t have it</span>
+  </div>
+  <div class="error" id="error"></div>
+  <div id="flags"></div>
+</main>
+<script>
+const ABOUT = {
+  'rr.platform.maintenance-banner': ['Maintenance banner', 'A notice at the top of every country site during incidents.'],
+  'rr.sportsbook.build-a-bet': ['Build a Bet', 'Released country by country: South Africa and Kenya first.'],
+  'rr.sportsbook.cash-out': ['Cash Out', 'Kill switch if a price feed misbehaves.'],
+  'rr.bonus.win-boost': ['Win Boost', 'Gradual rollout across punters.'],
+  'rr.risk.bet-limits': ['Bet limits (payload)', 'Max stake per country comes from the flag: BW and NA 100,000, others 1,000,000.'],
+  'rr.sportsbook.betslip-layout': ['Betslip A/B test', 'Half the sites see “Place bet”, half “⚡ Quick Bet”.'],
+  'rr.sportsbook.live-streaming': ['Live streaming', 'Tier-1 markets only (segment: ZA, NG, KE).'],
+  'rr.legacy.betslip-lookup-v1': ['Legacy betslip lookup', 'Marked stale in ZensarConfigManager: clean-up candidate.'],
+};
+const VARIANT_FLAGS = ['rr.risk.bet-limits', 'rr.sportsbook.betslip-layout'];
+let busy = false;
+
+async function call(url, body) {
+  busy = true;
+  document.querySelectorAll('button, input').forEach((b) => (b.disabled = true));
+  try {
+    const res = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+    if (!res.ok) throw new Error((await res.json()).error);
+  } catch (e) { showError(e.message); }
+  busy = false;
+  refresh();
+}
+
+function showError(message) {
+  const el = document.getElementById('error');
+  el.textContent = message ? `Could not reach ZensarConfigManager: ${message}` : '';
+  el.style.display = message ? 'block' : 'none';
+}
+
+function variantSummary(flag, live) {
+  const counts = {};
+  live.markets.forEach((m) => {
+    const v = m.flags[flag];
+    const label = v && v.payload ? (v.payload.type === 'json' ? `max ${Number(JSON.parse(v.payload.value).maxBet).toLocaleString('en-US')}` : v.payload.value) : 'off';
+    (counts[label] ??= []).push(m.country);
+  });
+  return Object.entries(counts).map(([label, cs]) => `<span><b>${label}</b>: ${cs.join(', ')}</span>`).join('');
+}
+
+function render({ flags, live }) {
+  const root = document.getElementById('flags');
+  root.innerHTML = '';
+  for (const flag of flags) {
+    const [title, about] = ABOUT[flag.name];
+    const box = document.createElement('section');
+    box.className = 'flag';
+    const have = live.markets.filter((m) => Boolean(m.flags[flag.name]));
+    const isVariant = VARIANT_FLAGS.includes(flag.name);
+    box.innerHTML = `
+      <div class="top">
+        <div><h2>${title}</h2><p>${about}</p><code>${flag.name}</code></div>
+        <button class="switch ${flag.on ? 'on' : ''}">${flag.on ? 'ON' : 'OFF'}</button>
+      </div>
+      ${flag.on && flag.rollout !== null ? `<div class="rollout">Rollout <input type="range" min="0" max="100" step="5" value="${flag.rollout}"><b>${flag.rollout}%</b></div>` : ''}
+      <div class="label">${!flag.on ? 'Switched OFF, so no country has it. Turn it ON to use the country buttons.'
+        : isVariant ? 'What each country gets right now (change the values in the ZensarConfigManager dashboard):'
+        : `${have.length} of ${live.markets.length} country sites have it right now:`}</div>
+      <div class="${isVariant ? 'values' : 'people'}"></div>`;
+    box.querySelector('.switch').onclick = () => call('/control/switch', { flag: flag.name, on: !flag.on });
+    const slider = box.querySelector('input[type=range]');
+    if (slider) {
+      const out = box.querySelector('.rollout b');
+      slider.oninput = () => (out.textContent = `${slider.value}%`);
+      slider.onchange = () => call('/control/rollout', { flag: flag.name, percent: Number(slider.value) });
+    }
+    if (flag.on && isVariant) box.querySelector('.values').innerHTML = variantSummary(flag.name, live);
+    if (flag.on && !isVariant) {
+      const people = box.querySelector('.people');
+      for (const m of live.markets) {
+        const c = m.country;
+        const blocked = flag.blocked.includes(c), given = flag.given.includes(c), has = Boolean(m.flags[flag.name]);
+        const [mark, style, next, hint] = blocked ? ['✕', 'blocked', 'normal', `Undo: give ${m.name} the feature back`]
+          : given ? ['＋', 'sees', 'normal', `Take the feature away from ${m.name}`]
+          : has ? ['✓', 'sees', 'block', `Take the feature away from ${m.name}`]
+          : ['', '', 'give', `Give ${m.name} this feature`];
+        const b = document.createElement('button');
+        b.className = `person ${style}`;
+        b.textContent = `${mark} ${c}`.trim();
+        b.title = hint;
+        b.onclick = () => call('/control/access', { flag: flag.name, country: c, access: next });
+        people.appendChild(b);
+      }
+    }
+    root.appendChild(box);
+  }
+}
+
+async function refresh() {
+  if (busy) return;
+  try {
+    const res = await fetch('/control/state');
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error);
+    showError('');
+    if (!busy && !document.activeElement?.matches('input[type=range]')) render(data);
+  } catch (e) { showError(e.message); }
+}
+refresh();
+setInterval(refresh, 2000);
+</script>
+</body>
+</html>

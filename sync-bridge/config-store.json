@@ -1,0 +1,12 @@
+{
+  "ZA": {
+    "maximumBetAmount": 1000000,
+    "editedBy": "automated-config-sync",
+    "editedAt": "2026-12-03T13:03:07.611Z"
+  },
+  "NA": {
+    "maximumBetAmount": 100000,
+    "editedBy": "seed",
+    "editedAt": "2026-12-03T12:49:16.665Z"
+  }
+}

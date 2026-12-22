@@ -1,0 +1,30 @@
+<!doctype html><meta charset=utf-8><title>RagingRiver × Unleash POC</title>
+<style>
+  :root{color-scheme:light}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto}
+  #bar{position:fixed;top:0;left:0;right:0;height:132px;background:#0b1b2b;color:#fff;
+       padding:18px 28px;display:flex;flex-direction:column;justify-content:center;z-index:10;
+       box-shadow:0 2px 10px rgba(0,0,0,.25)}
+  #step{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#6fd3ff;margin-bottom:6px}
+  #cap{font-size:24px;font-weight:700;margin:0}
+  #sub{font-size:15px;color:#cbd8e6;margin-top:8px;white-space:pre-line}
+  #brand{position:absolute;top:14px;right:24px;font-size:12px;color:#8aa0b6;letter-spacing:.08em}
+  #stage{position:absolute;top:132px;left:0;right:0;bottom:0}
+  iframe{width:100%;height:100%;border:0;background:#fff}
+</style>
+<div id=bar>
+  <div id=brand>Zensar · Proof of Concept</div>
+  <div id=step>RagingRiver × Unleash</div>
+  <h1 id=cap>Config Governance — Proof of Concept</h1>
+  <div id=sub>One audited place to control per-country configuration.</div>
+</div>
+<div id=stage><iframe id=frame src="http://localhost:4330"></iframe></div>
+<script>
+  window.setCap = (step, cap, sub) => {
+    document.getElementById('step').textContent = step;
+    document.getElementById('cap').textContent = cap;
+    document.getElementById('sub').textContent = sub || '';
+  };
+  window.showFrame = (yes) => { document.getElementById('stage').style.visibility = yes ? 'visible' : 'hidden'; };
+</script>

@@ -1,0 +1,16 @@
+# Client data: keep local, never commit
+/screenshots/
+/region-config/
+/FINDINGS.md
+# Real UAT screenshot, and the deck that embeds it
+/unleash-demo/qa-img/events-visibility.png
+/unleash-demo/RagingRiver-QA-Walkthrough.pptx
+
+# Secrets
+.demo-token
+.env
+.env.*
+
+# Generated / OS files
+node_modules/
+.DS_Store

@@ -1,0 +1,73 @@
+<!doctype html><meta charset=utf-8><title>RagingRiver × Zensar Config Manager</title>
+<style>
+  :root{--ink:#f6f9fc;--mut:#93a2b5;--accent:#5bb0ff;--green:#30d158;--amber:#ff9f0a}
+  *{box-sizing:border-box;margin:0}
+  html,body{height:100%;overflow:hidden;background:#05070b}
+  body{font:16px/1.6 -apple-system,"SF Pro Display",system-ui,Inter,sans-serif;
+    color:var(--ink);-webkit-font-smoothing:antialiased}
+  #bg{position:fixed;inset:0;background:
+    radial-gradient(1100px 700px at 78% -12%, #16304a 0%, transparent 55%),
+    radial-gradient(900px 600px at 10% 115%, #10243a 0%, transparent 55%),
+    linear-gradient(180deg,#070a10,#05070b)}
+  /* Stage (live UIs) */
+  #stage{position:fixed;inset:0;display:grid;place-items:center;opacity:0;transition:opacity .6s ease,transform .8s cubic-bezier(.22,1,.36,1);transform:scale(.98)}
+  #stage.on{opacity:1;transform:scale(1)}
+  #stage iframe{width:1180px;height:820px;border:0;background:transparent;border-radius:16px}
+  #scrim{position:fixed;inset:0;background:rgba(5,7,11,.66);opacity:0;transition:opacity .6s ease;pointer-events:none}
+  #scrim.on{opacity:1}
+  /* Centered text scenes */
+  #center{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;text-align:center;padding:0 10%;
+    opacity:0;transform:translateY(14px);transition:opacity .7s ease,transform .7s cubic-bezier(.22,1,.36,1);pointer-events:none}
+  #center.on{opacity:1;transform:none}
+  .eyebrow{font-size:13px;letter-spacing:.26em;text-transform:uppercase;color:var(--accent);margin-bottom:20px;font-weight:600}
+  .title{font-size:46px;line-height:1.1;font-weight:600;letter-spacing:-.025em;max-width:16ch}
+  .csub{margin-top:22px;font-size:19px;color:var(--mut);max-width:40ch;white-space:pre-line}
+  /* Lower-third caption for live scenes */
+  #lower{position:fixed;left:0;right:0;bottom:0;padding:120px 8% 46px;
+    background:linear-gradient(180deg,transparent,rgba(5,7,11,.82)42%,#05070b);
+    opacity:0;transform:translateY(10px);transition:opacity .6s ease,transform .6s ease;pointer-events:none}
+  #lower.on{opacity:1;transform:none}
+  #lower .le{font-size:12px;letter-spacing:.24em;text-transform:uppercase;color:var(--accent);font-weight:600;margin-bottom:9px}
+  #lower .lt{font-size:25px;font-weight:600;letter-spacing:-.015em}
+  #lower .ls{margin-top:7px;color:var(--mut);font-size:16px;white-space:pre-line;max-width:70ch}
+  /* Unleash trigger toast */
+  #toast{position:fixed;top:40px;right:-460px;width:420px;background:rgba(16,24,34,.92);
+    border:1px solid #27384c;border-radius:16px;padding:16px 18px;backdrop-filter:blur(12px);
+    box-shadow:0 24px 60px -20px rgba(0,0,0,.8);transition:right .55s cubic-bezier(.22,1,.36,1);display:flex;gap:13px;align-items:center}
+  #toast.on{right:40px}
+  #toast .uk{width:38px;height:38px;border-radius:10px;background:linear-gradient(135deg,#7b5bff,#4aa3ff);
+    display:grid;place-items:center;font-weight:800;font-size:17px;flex:0 0 auto}
+  #toast .ut{font-size:12px;color:var(--mut);letter-spacing:.14em;text-transform:uppercase}
+  #toast .um{font-weight:700;margin-top:2px;letter-spacing:-.01em}
+  .wm{position:fixed;bottom:24px;left:34px;font-size:12px;color:#5f6e80;letter-spacing:.08em}
+</style>
+<div id=bg></div>
+<div id=stage><iframe id=frame></iframe></div>
+<div id=scrim></div>
+<div id=center><div class="eyebrow" id=ce>—</div><div class="title" id=ct>—</div><div class="csub" id=cs></div></div>
+<div id=lower><div class="le" id=le>—</div><div class="lt" id=lt>—</div><div class="ls" id=ls></div></div>
+<div id=toast><div class="uk">Z</div><div><div class="ut">Zensar Config Manager</div><div class="um" id=um>—</div></div></div>
+<div class="wm">Zensar · Proof of Concept</div>
+<script>
+  const $ = (id)=>document.getElementById(id);
+  const frame = $('frame'); let loaded = '';
+  window.textScene = (eyebrow,title,sub,{dim=false}={})=>{
+    $('center').classList.add('on'); $('lower').classList.remove('on');
+    $('scrim').classList.toggle('on', dim);
+    $('ce').textContent=eyebrow; $('ct').textContent=title; $('cs').textContent=sub||'';
+  };
+  window.hideText = ()=> $('center').classList.remove('on');
+  window.showStage = (which)=>{  // 'betslip' | 'dashboard' | 'none'
+    if(which==='none'){ $('stage').classList.remove('on'); return; }
+    const url = '/'+which;
+    if(loaded!==url){ frame.src=url; loaded=url; }
+    $('stage').classList.add('on');
+  };
+  window.lower = (eyebrow,title,sub)=>{
+    $('center').classList.remove('on'); $('scrim').classList.remove('on');
+    $('lower').classList.add('on');
+    $('le').textContent=eyebrow; $('lt').textContent=title; $('ls').textContent=sub||'';
+  };
+  window.hideLower = ()=> $('lower').classList.remove('on');
+  window.unleash = (msg)=>{ $('um').textContent=msg; $('toast').classList.add('on'); setTimeout(()=>$('toast').classList.remove('on'),3200); };
+</script>

@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RagingRiver · Live Flag Demo</title>
+<style>
+:root {
+  --bg: #0F1A14; --panel: #16241C; --panel-2: #1D2F25; --ink: #EAF3EE; --muted: #93A89C; --line: #2A3F33;
+  --brand: #00A826; --brand-soft: #123D22; --odds: #F4C430; --warn: #3B2A00; --warn-ink: #FFD666;
+  --live: #3DDC84; --down: #FF6B5E; --flash: #F4C430; --boost: #FF8A3D; --stream: #6EA8FF;
+  font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); }
+header { background: var(--panel); border-bottom: 1px solid var(--line); padding: 14px 24px; display: flex; flex-wrap: wrap; gap: 12px 28px; align-items: center; }
+header h1 { margin: 0; font-size: 20px; letter-spacing: -0.01em; }
+header h1 span { color: var(--muted); font-weight: 400; }
+header a { color: var(--live); font-size: 14px; font-weight: 600; }
+.status { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; padding: 5px 12px; border-radius: 999px; background: var(--brand-soft); color: var(--live); }
+.status::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: currentColor; }
+.status.down { background: #3A1512; color: var(--down); }
+.stats { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
+.stat { font-size: 13px; padding: 5px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); font-variant-numeric: tabular-nums; }
+.stat b { font-size: 15px; }
+main { padding: 20px 24px 40px; display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 16px; }
+.site { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; display: grid; align-content: start; }
+.site.flash { animation: flash 1.2s ease-out; }
+@keyframes flash { 0% { box-shadow: 0 0 0 4px var(--flash); } 100% { box-shadow: 0 0 0 0 transparent; } }
+.who { display: flex; justify-content: space-between; align-items: center; gap: 6px; padding: 8px 12px; font-size: 12px; color: var(--muted); border-bottom: 1px solid var(--line); }
+.who b { color: var(--ink); font-size: 14px; }
+.tag { font-size: 10px; text-transform: uppercase; letter-spacing: .06em; padding: 2px 6px; border-radius: 4px; background: #1B2A4A; color: var(--stream); }
+.banner { background: var(--warn); color: var(--warn-ink); font-size: 12px; font-weight: 600; padding: 7px 12px; }
+.body { padding: 12px; display: grid; gap: 10px; }
+.logo { display: flex; justify-content: space-between; align-items: baseline; }
+.logo b { color: var(--brand); font-size: 16px; letter-spacing: .02em; }
+.logo small { color: var(--muted); font-size: 11px; }
+.match { background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; padding: 10px; display: grid; gap: 8px; }
+.match .teams { font-size: 13px; font-weight: 600; display: flex; justify-content: space-between; }
+.match .teams span { color: var(--muted); font-weight: 400; font-size: 11px; }
+.odds { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.odds i { font-style: normal; text-align: center; font-size: 13px; font-weight: 700; color: var(--odds); background: #22362B; border-radius: 6px; padding: 6px 0; }
+.odds i small { display: block; color: var(--muted); font-weight: 400; font-size: 10px; }
+.stream { font-size: 12px; font-weight: 700; color: var(--stream); }
+.slip { display: grid; gap: 6px; font-size: 12px; }
+.slip .limits { color: var(--muted); font-variant-numeric: tabular-nums; }
+.slip .limits b { color: var(--ink); }
+.slip .limits b.low { color: var(--boost); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { font-size: 11px; font-weight: 700; padding: 4px 8px; border-radius: 999px; }
+.chip.bab { background: #12304A; color: #8FC7FF; }
+.chip.boost { background: #3D2412; color: var(--boost); }
+.btn { border: 0; border-radius: 8px; padding: 9px; font: inherit; font-size: 13px; font-weight: 700; cursor: default; background: var(--brand); color: #fff; }
+.btn.quick { background: var(--odds); color: #1A1A1A; }
+.btn.cashout { background: transparent; color: var(--live); border: 1px solid var(--live); }
+.legacy { font-size: 11px; color: var(--muted); border-top: 1px dashed var(--line); padding-top: 6px; }
+footer { padding: 0 24px 24px; color: var(--muted); font-size: 13px; }
+@media (max-width: 600px) { header, main { padding-left: 16px; padding-right: 16px; } .stats { margin-left: 0; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>RagingRiver <span>· 12 BetWay country sites, live</span></h1>
+  <span class="status" id="status">Connected to ZensarConfigManager</span>
+  <a href="/control" target="rr-control">Remote control →</a>
+  <div class="stats" id="stats"></div>
+</header>
+<main id="grid"></main>
+<footer>Each card asks ZensarConfigManager which features are on for that country site (context: country, brand, userId; production, refreshed every second). Bet limits come from a flag payload, not a deploy.</footer>
+<script>
+const grid = document.getElementById('grid');
+const statsEl = document.getElementById('stats');
+const statusEl = document.getElementById('status');
+const TIER1 = ['ZA', 'NG', 'KE'];
+let previous = {};
+const fmt = (n) => Number(n).toLocaleString('en-US');
+
+function card(m) {
+  const f = m.flags;
+  const layout = f['rr.sportsbook.betslip-layout'];
+  const quick = layout && layout.name === 'quick-bet';
+  const limits = f['rr.risk.bet-limits'];
+  let maxBet = null;
+  try { maxBet = limits && limits.payload ? JSON.parse(limits.payload.value).maxBet : null; } catch {}
+  return `
+    <div class="who"><b>${m.name}</b><span>${m.country} · ${m.currency}</span>${TIER1.includes(m.country) ? '<span class="tag">tier 1</span>' : ''}</div>
+    ${f['rr.platform.maintenance-banner'] ? '<div class="banner">⚠ Scheduled maintenance 22:00–23:00. Open bets are safe.</div>' : ''}
+    <div class="body">
+      <div class="logo"><b>betway</b><small>${m.domain}</small></div>
+      <div class="match">
+        <div class="teams">Orlando Pirates v Kaizer Chiefs <span>Today 19:30</span></div>
+        <div class="odds"><i><small>1</small>2.10</i><i><small>X</small>3.25</i><i><small>2</small>3.40</i></div>
+        ${f['rr.sportsbook.live-streaming'] ? '<div class="stream">▶ Watch live</div>' : ''}
+      </div>
+      <div class="chips">
+        ${f['rr.sportsbook.build-a-bet'] ? '<span class="chip bab">＋ Build a Bet</span>' : ''}
+        ${f['rr.bonus.win-boost'] ? '<span class="chip boost">🔥 Win Boost +10%</span>' : ''}
+      </div>
+      <div class="slip">
+        <div class="limits">Stake ${m.currency} <b>${fmt(m.minBet)}</b> – <b class="${maxBet && maxBet < 1000000 ? 'low' : ''}">${maxBet ? fmt(maxBet) : '—'}</b></div>
+        <button class="btn ${quick ? 'quick' : ''}" tabindex="-1">${layout && layout.payload ? layout.payload.value : 'Place bet'}</button>
+        ${f['rr.sportsbook.cash-out'] ? '<button class="btn cashout" tabindex="-1">Cash Out ' + m.currency + ' ' + fmt(Math.round(m.minBet * 87)) + '</button>' : ''}
+      </div>
+      ${f['rr.legacy.betslip-lookup-v1'] ? '<div class="legacy">Betslip lookup (v1, legacy)</div>' : ''}
+    </div>`;
+}
+
+const stat = (label, n, total) => `<span class="stat">${label} <b>${n}/${total}</b></span>`;
+
+async function tick() {
+  try {
+    const res = await fetch('/state', { cache: 'no-store' });
+    const { connected, lastSuccess, markets } = await res.json();
+    statusEl.classList.toggle('down', !connected);
+    statusEl.textContent = connected ? 'Connected to ZensarConfigManager'
+      : `ZensarConfigManager unreachable · still serving last known flags${lastSuccess ? ' from ' + new Date(lastSuccess).toLocaleTimeString() : ''}`;
+    const count = (name, pred = Boolean) => markets.filter((m) => pred(m.flags[name])).length;
+    statsEl.innerHTML =
+      stat('Build a Bet', count('rr.sportsbook.build-a-bet'), markets.length) +
+      stat('Cash Out', count('rr.sportsbook.cash-out'), markets.length) +
+      stat('Win Boost', count('rr.bonus.win-boost'), markets.length) +
+      stat('Quick Bet', count('rr.sportsbook.betslip-layout', (v) => v && v.name === 'quick-bet'), markets.length) +
+      stat('Live stream', count('rr.sportsbook.live-streaming'), markets.length) +
+      stat('Banner', count('rr.platform.maintenance-banner'), markets.length);
+    markets.forEach((m) => {
+      let el = document.getElementById('m-' + m.country);
+      if (!el) { el = document.createElement('article'); el.id = 'm-' + m.country; el.className = 'site'; grid.appendChild(el); }
+      const key = JSON.stringify(m.flags);
+      if (previous[m.country] !== key) {
+        el.innerHTML = card(m);
+        if (previous[m.country] !== undefined) { el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); }
+        previous[m.country] = key;
+      }
+    });
+  } catch {
+    statusEl.classList.add('down');
+    statusEl.textContent = 'Demo server stopped';
+  }
+}
+tick();
+setInterval(tick, 1000);
+</script>
+</body>
+</html>
